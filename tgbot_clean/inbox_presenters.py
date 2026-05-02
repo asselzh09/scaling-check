@@ -4,6 +4,7 @@ from typing import Any, Callable, Dict, List, Optional
 from urllib.parse import urlencode
 
 from builders.shell import build_shell
+from builders.chat import build_badge_class, build_chat_card
 from texts import INBOX_TXT
 
 from inbox_copy import get_inbox_copy
@@ -86,11 +87,11 @@ def _shell_model(
 
 def _risk_badges(risk: str, copy: Dict[str, str]) -> List[Dict[str, str]]:
     if risk == "hot":
-        return [{"label": copy["badge_hot"], "tone": "warning"}]
+        return [{"label": copy["badge_hot"], "class_name": build_badge_class("warning")}]
     if risk == "stuck":
-        return [{"label": copy["badge_overdue"], "tone": "warning"}]
+        return [{"label": copy["badge_overdue"], "class_name": build_badge_class("warning")}]
     if risk == "lost":
-        return [{"label": copy["badge_no_response"], "tone": "danger"}]
+        return [{"label": copy["badge_no_response"], "class_name": build_badge_class("danger")}]
     return []
 
 
@@ -340,7 +341,7 @@ def _status_badge(chat: Dict[str, Any], lang: str) -> Dict[str, str]:
     normalized = str(chat.get("status") or "").strip().lower()
     return {
         "label": render_status_label(chat.get("status"), lang).upper(),
-        "tone": _status_badge_tone(normalized),
+        "class_name": build_badge_class(_status_badge_tone(normalized)),
     }
 
 
@@ -360,8 +361,7 @@ def _source_chip(source: str, copy: Dict[str, str]) -> Dict[str, str]:
     normalized = normalize_source(source)
     return {
         "label": _source_label(normalized, copy),
-        "tone": "neutral",
-        "class": f"is-source is-source-{normalized}",
+        "class_name": build_badge_class("neutral", f"is-source is-source-{normalized}"),
     }
 
 
@@ -567,12 +567,11 @@ def _queue_card_model(
         _source_chip(source_value, copy),
         {
             "label": copy["badge_human"] if context["bot_state"] == "human" else copy["badge_bot"],
-            "tone": "neutral",
-            "class": "is-human" if context["bot_state"] == "human" else "is-bot",
+            "class_name": build_badge_class("neutral", "is-human" if context["bot_state"] == "human" else "is-bot"),
         }
     ]
     if radar_flags["unread"]:
-        chips.append({"label": copy["badge_unread"], "tone": "unread"})
+        chips.append({"label": copy["badge_unread"], "class_name": build_badge_class("unread")})
     reason = ""
     if radar_flags.get("next_action_due"):
         reason = copy["badge_due"]
@@ -585,7 +584,7 @@ def _queue_card_model(
 
     meta_parts = [part for part in [context["interest_product"], context["city"]] if part]
 
-    return {
+    return build_chat_card({
         "href": href,
         "risk": radar_flags["risk"],
         "active": active,
@@ -615,7 +614,7 @@ def _queue_card_model(
         "temperature_class": f"cc-chat-card--{radar_flags['risk']}",
         "is_urgent": radar_flags["is_urgent"],
         "next_action_due": radar_flags["next_action_due"],
-    }
+    })
 
 
 def _media_filename(value: str) -> str:
@@ -1075,10 +1074,14 @@ def present_forecast_page(
                 "projected_qualified": _fmt_number(row["projected_qualified"], 2),
                 "projected_paid": _fmt_number(row["projected_paid"], 2),
                 "projected_revenue": format_money_value(row["projected_revenue"], lang) if row["projected_revenue"] > 0 else copy["forecast_none"],
-                "capacity": copy["forecast_capacity_overloaded"] if row["capacity_status"] == "overloaded" else copy["forecast_capacity_ok"],
-                "capacity_tone": "warning" if row["capacity_status"] == "overloaded" else "success",
-                "confidence": _forecast_confidence_label(row["confidence"], copy),
-                "confidence_tone": "danger" if row["confidence"] == "low" else ("warning" if row["confidence"] == "medium" else "success"),
+                "capacity_badge": {
+                    "label": copy["forecast_capacity_overloaded"] if row["capacity_status"] == "overloaded" else copy["forecast_capacity_ok"],
+                    "class_name": build_badge_class("warning" if row["capacity_status"] == "overloaded" else "success"),
+                },
+                "confidence_badge": {
+                    "label": _forecast_confidence_label(row["confidence"], copy),
+                    "class_name": build_badge_class("danger" if row["confidence"] == "low" else ("warning" if row["confidence"] == "medium" else "success")),
+                },
             }
         )
 
@@ -1294,9 +1297,9 @@ def present_chat_page(
 
     header_badges = [
         _source_chip(chat.get("source"), copy),
-        {"label": _mode_label(chat.get("mode") or "bot", copy), "tone": "neutral"},
-        {"label": render_status_label(chat.get("status"), lang), "tone": "neutral"},
-        {"label": current_context["lead_temperature"], "tone": "neutral"},
+        {"label": _mode_label(chat.get("mode") or "bot", copy), "class_name": build_badge_class("neutral")},
+        {"label": render_status_label(chat.get("status"), lang), "class_name": build_badge_class("neutral")},
+        {"label": current_context["lead_temperature"], "class_name": build_badge_class("neutral")},
     ]
 
     return {

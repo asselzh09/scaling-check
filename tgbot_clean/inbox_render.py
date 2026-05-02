@@ -127,20 +127,7 @@ def render_kpis(items: List[Dict[str, Any]]) -> str:
 
 
 def render_badge(item: Dict[str, str]) -> str:
-    tone = item.get("tone", "neutral")
-    class_name = "cc-badge"
-    badge_class = item.get("class", "")
-    if tone == "unread":
-        class_name += " is-unread"
-    elif tone == "warning":
-        class_name += " is-warning"
-    elif tone == "danger":
-        class_name += " is-danger"
-    elif tone == "success":
-        class_name += " is-success"
-    if badge_class:
-        class_name += f" {badge_class}"
-    return f'<span class="{class_name}">{escape_html(item["label"])}</span>'
+    return f'<span class="{escape_html(item.get("class_name", "cc-badge"))}">{escape_html(item["label"])}</span>'
 
 
 def render_option_items(options: List[Dict[str, Any]]) -> str:
@@ -222,56 +209,26 @@ def render_inbox_search_form(*, action: str, p: Optional[str], lang: str, q: str
 
 
 def render_chat_card(item: Dict[str, Any]) -> str:
-    active_class = " is-active" if item.get("active") else ""
-    urgent_class = " cc-chat-card--urgent" if item.get("is_urgent") else ""
-    priority_class = " cc-chat-card--priority" if item.get("is_top_priority") else ""
-    money_priority_class = " cc-chat-card--money" if item.get("has_high_value") else ""
-    badge = item.get("status_badge") or {"label": "", "tone": "neutral"}
-    badges_html = ""
-    for chip in item.get("chips", []):
-        badge_class = f"cc-badge {chip.get('class', '')}".strip()
-        if chip.get("tone") == "unread":
-            badge_class += " is-unread"
-        elif chip.get("tone") == "warning":
-            badge_class += " is-warning"
-        elif chip.get("tone") == "danger":
-            badge_class += " is-danger"
-        elif chip.get("tone") == "success":
-            badge_class += " is-success"
-        badges_html += f'''
-<span class="{badge_class}">
-  {escape_html(chip["label"])}
-</span>
-'''
-    due_html = ""
-    if item.get("next_action_due"):
-        due_html = f'<span class="cc-chat-due">{escape_html(item.get("due_label") or "")}</span>'
-    money_html = ""
-    if item.get("has_money_signal"):
-        money_html = f'<span class="cc-chat-money">{escape_html(item.get("deal_value") or "")}</span>'
-    reason_html = ""
-    if item.get("reason_label"):
-        reason_html = f'<div class="cc-chat-reason">{escape_html(item["reason_label"])}</div>'
-    unread_dot = '<span class="cc-unread-dot" aria-label="Unread"></span>' if item.get("unread") else ""
+    badge = item.get("status_badge") or {"label": "", "class_name": "cc-badge"}
     return f"""
-    <a class="cc-chat-card {escape_html(item.get('temperature_class', 'cc-chat-card--normal'))}{active_class}{urgent_class}{priority_class}{money_priority_class}" data-risk="{escape_html(item.get('risk', 'normal'))}" data-source="{escape_html(item.get('source_key', 'unknown'))}" data-tab-keys="{escape_html(item.get('tab_keys', 'all'))}" href="{escape_html(item['href'])}">
+    <a class="cc-chat-card {escape_html(item['class_name'])}" data-risk="{escape_html(item.get('risk', 'normal'))}" data-source="{escape_html(item.get('source_key', 'unknown'))}" data-tab-keys="{escape_html(item.get('tab_keys', 'all'))}" href="{escape_html(item['href'])}">
       <span class="cc-chat-accent" aria-hidden="true"></span>
       <div class="cc-chat-card-main">
         <div class="cc-chat-avatar">{escape_html(item.get("avatar_initials", "?"))}</div>
         <div class="cc-chat-body">
           <div class="cc-chat-headline">
             <div class="cc-chat-title">{escape_html(item["title"])}</div>
-            {money_html}
+            {item.get("money_html", "")}
           </div>
           <div class="cc-chat-sub">{escape_html(item["subtitle"])}</div>
-          {reason_html}
+          {item.get("reason_html", "")}
           <div class="cc-chat-preview">{item.get("preview_html", "")}</div>
-          <div class="cc-chat-row">{badges_html}{due_html}</div>
+          <div class="cc-chat-row">{item.get("chips_html", "")}{item.get("due_html", "")}</div>
           <div class="cc-chat-mini-meta">{escape_html(item.get("meta_line", ""))}</div>
         </div>
         <div class="cc-chat-side">
-          {unread_dot}
-          <span class="cc-chat-status-badge is-{escape_html(badge.get('tone', 'neutral'))}">{escape_html(badge.get("label", ""))}</span>
+          {item.get("unread_html", "")}
+          {render_badge(badge)}
           <div class="cc-chat-time">{escape_html(item.get("relative_time", ""))}</div>
         </div>
       </div>
@@ -893,8 +850,8 @@ def render_forecast_page(model: Dict[str, Any]) -> str:
           <td>{escape_html(row["projected_qualified"])}</td>
           <td>{escape_html(row["projected_paid"])}</td>
           <td>{escape_html(row["projected_revenue"])}</td>
-          <td>{render_badge({"label": row["capacity"], "tone": row["capacity_tone"]})}</td>
-          <td>{render_badge({"label": row["confidence"], "tone": row["confidence_tone"]})}</td>
+          <td>{render_badge(row["capacity_badge"])}</td>
+          <td>{render_badge(row["confidence_badge"])}</td>
         </tr>
         """
         for row in table["rows"]
