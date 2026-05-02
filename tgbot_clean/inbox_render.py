@@ -1,6 +1,7 @@
 import json
 from typing import Any, Dict, List, Optional
 
+from builders.error import build_error_shell
 from inbox_copy import get_inbox_copy
 from inbox_utils import escape_html, safe_qs_value
 
@@ -615,23 +616,14 @@ def render_attachment_error_page(
     raw_error: str,
 ) -> str:
     copy = get_inbox_copy(lang)
-    shell = {
-        "title": copy["error_send_title"],
-        "lang": lang,
-        "p": p,
-        "nav": "inbox",
-        "heading_title": copy["error_send_title"],
-        "heading_subtitle": user_message,
-        "include_charts": False,
-        "page_data": {"lang": lang, "p": p or "", "chat_key": chat_key},
-        "copy": copy,
-        "nav_items": [
-            {"key": "inbox", "href": "/inbox", "label": copy["nav_inbox"], "icon": "◻"},
-            {"key": "analytics", "href": "/inbox/analytics", "label": copy["nav_analytics"], "icon": "◫"},
-            {"key": "clients", "href": "/inbox/clients", "label": copy["nav_clients"], "icon": "◎"},
-            {"key": "forecast", "href": "/inbox/forecast", "label": copy["nav_forecast"], "icon": "◬"},
-        ],
-    }
+    shell = build_error_shell(
+        p=p,
+        lang=lang,
+        title=copy["error_send_title"],
+        subtitle=user_message,
+        page_title=copy["error_send_title"],
+        chat_key=chat_key,
+    )
     back_url = f"/inbox/{escape_html(chat_key)}?p={safe_qs_value(p)}&lang={escape_html(lang)}"
     body = f"""
     <section class="cc-workspace cc-workspace-single">
@@ -659,23 +651,13 @@ def render_attachment_error_page(
 
 def render_missing_chat_page(*, p: Optional[str], lang: str) -> str:
     copy = get_inbox_copy(lang)
-    shell = {
-        "title": copy["error_chat_not_found_title"],
-        "lang": lang,
-        "p": p,
-        "nav": "inbox",
-        "heading_title": copy["error_chat_not_found_title"],
-        "heading_subtitle": copy["error_chat_not_found_text"],
-        "include_charts": False,
-        "page_data": {"lang": lang, "p": p or ""},
-        "copy": copy,
-        "nav_items": [
-            {"key": "inbox", "href": "/inbox", "label": copy["nav_inbox"], "icon": "◻"},
-            {"key": "analytics", "href": "/inbox/analytics", "label": copy["nav_analytics"], "icon": "◫"},
-            {"key": "clients", "href": "/inbox/clients", "label": copy["nav_clients"], "icon": "◎"},
-            {"key": "forecast", "href": "/inbox/forecast", "label": copy["nav_forecast"], "icon": "◬"},
-        ],
-    }
+    shell = build_error_shell(
+        p=p,
+        lang=lang,
+        title=copy["error_chat_not_found_title"],
+        subtitle=copy["error_chat_not_found_text"],
+        page_title=copy["error_chat_not_found_title"],
+    )
     body = f"""
     <section class="cc-workspace cc-workspace-single">
       <section class="cc-panel cc-error-panel">
